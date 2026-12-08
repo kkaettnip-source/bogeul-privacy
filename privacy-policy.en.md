@@ -3,7 +3,7 @@
 Effective date: December 8, 2026
 Contact: kkaettnip@gmail.com
 
-Bogeul (Korean name 보글; store name "보글 — 카페 글·영상 도우미"; "the extension") is an unofficial Chrome extension for viewing Naver Cafe.
+Bogeul (Korean name 보글, which is also its Chrome Web Store name; "the extension") is an unofficial Chrome extension for viewing Naver Cafe.
 This page explains what data the extension handles, where it is kept, and where it goes.
 The Korean version is the original. If the two differ, the Korean version applies.
 
@@ -12,7 +12,7 @@ The Korean version is the original. If the two differ, the Korean version applie
 | Question | Answer |
 |---|---|
 | Is there a developer server? | No. The extension sends nothing to the developer. |
-| Where is data stored? | Only inside this Chrome profile (`chrome.storage.local`, `chrome.storage.session`). `chrome.storage.sync` is not used. |
+| Where is data stored? | Only inside this Chrome profile (`chrome.storage.local`, `chrome.storage.session`). `chrome.storage.sync` is not used. Two exceptions: a short record kept while opening a mobile post on PC (that tab's session storage, 10 seconds) and a backup file the user downloads (Downloads folder) (section 2). |
 | Does it make outside requests? | Yes, only the requests a feature needs, to Naver, SOOP, Chzzk and YouTube (section 3). |
 | Does it handle login cookies? | It copies SOOP login cookies only if the user turns on SOOP login relay (section 4). It never stores the Naver login cookie; it only checks whether the account changed (section 5). |
 | Is data sold or transferred? | No. Not sold, rented or shared. Not used for ads or credit decisions. |
@@ -22,10 +22,11 @@ The Korean version is the original. If the two differ, the Korean version applie
 
 Everything stays inside this Chrome profile.
 `local` survives a browser restart. `session` is cleared when the browser closes.
+The last two rows of the table (mobile redirect record, backup file) are outside extension storage.
 
 | Data | Content | Where | Limit / retention | How to delete |
 |---|---|---|---|---|
-| Settings | Feature on/off, mark template, view style, dark mode | local | Until the extension is removed | Options: "Reset all settings" |
+| Settings | Feature on/off, mark template, view style, dark mode, the custom mark and saved presets (name, emoji and color; max 5) | local | Until the extension is removed | Options: "Reset all settings". Saved presets are kept by this; delete each one under "Customize" |
 | Opened posts | Cafe ID and post ID only. No title, URL or time | local | Max 3,000; oldest removed first | Options: "Clear opened-post history" |
 | Bookmarks | Cafe ID, post ID, post title (max 200 chars), time saved | local | Max 1,000 | Popup (one by one) or Options: "Delete all bookmarks" |
 | Recent likes | Cafe ID, post ID, liked or not, time | local | Max 50, dropped after 10 minutes, all cleared on browser restart | Automatic |
@@ -37,10 +38,13 @@ Everything stays inside this Chrome profile.
 | SOOP benefit memory (only if login relay is on) | Whether this account has Quickview, reload failure count, SOOP channel IDs where the benefit was not applied (max 200) | local | Until the extension is removed | Options: "Clear log" (together with the support log). Cleared automatically when the SOOP account changes |
 | Counters | SOOP player check and reload counts; how often video display was left to another extension, and when | local | Until the extension is removed | Options: "Clear notice" for the latter |
 | Support log | See section 6 | local | Latest 200 entries | Options: "Clear log" (also clears the SOOP benefit memory) |
+| Mobile redirect record (mobile-to-PC feature) | The identity of the post just opened on PC (cafe ID or cafe address name, and post ID) and the time. No full URL, query (such as `art`) or hash. Used only to stop the same post from being redirected in a loop | That tab's session storage (sessionStorage) on `m.cafe.naver.com`, which Naver's mobile Cafe pages in the same tab can also read | Used for 10 seconds and removed at the next check or redirect; Chrome clears it when the tab closes | Automatic |
+| Backup file (only when the user downloads one in Options) | Bookmarked posts' cafe ID, post ID, title and time saved; settings; saved presets. The SOOP login relay setting is never included | The user's Downloads folder (`bogeul-backup-<date>.json`) | Until the user deletes it; stays after the extension is removed | Delete the file |
 
 Option names above are translated; the extension's screens are in Korean.
 
 The extension reads post lists, titles, links and comments shown on the Cafe page in order to work.
+The backup file is only saved to this computer. The extension never uploads or sends it anywhere, and importing reads the chosen file only inside this Chrome.
 Nothing outside the table above is stored.
 It does not read the Chrome browsing history.
 
@@ -51,8 +55,8 @@ Requests to Naver and SOOP may carry that site's login cookies, just as when the
 
 | Recipient | When | What is sent |
 |---|---|---|
-| Naver Cafe (`apis.naver.com`) | Seen-post marks on, opening a board list | Reads the same list once more to find the user's own likes (read only). |
-| Naver reactions (`route-like.naver.com`) | Opening Cafe search results. With seen-post marks on, opening an "All posts" or album-view board list (only when that list response has no like status) | Reads like status for the post IDs on screen (read only). |
+| Naver Cafe (`apis.naver.com`) | Seen-post marks on, opening a board list | Reads the same list once more, using the list's own address (cafe ID, board ID, page number and similar), to find which posts the user liked (read only). |
+| Naver reactions (`route-like.naver.com`) | Opening Cafe search results. With seen-post marks on, opening an "All posts" or album-view board list (only when that list response has no like status) | Sends the cafe's address name and the post IDs on screen and reads the user's like status, to show like marks (read only). |
 | Naver Cafe (`apis.naver.com`, `apis.cafe.naver.com`) | Only if Member comments is on | Reads nickname search, member profile, post comments, posts a member commented on, cafe name (read only). |
 | Naver image server (`*.pstatic.net`) | Showing registered member photos | Loads the image from its URL. |
 | SOOP (`openapi.sooplive.com`) | A Cafe post links a SOOP video | Sends the video number and gets the player URL. |
@@ -60,8 +64,9 @@ Requests to Naver and SOOP may carry that site's login cookies, just as when the
 | Chzzk (`chzzk.naver.com`) | A post links a Chzzk clip | The browser opens the clip player. |
 | YouTube (`www.youtube-nocookie.com`) | A post links a YouTube video | The browser opens YouTube's privacy-enhanced player. |
 
+The answers to like lookups are used only inside this Chrome to show marks. Nothing is sent to the developer.
 Each recipient handles its requests under its own privacy policy.
-The mobile-to-PC feature only navigates to the PC address, passing the post ID and the `art` and `commentFocus` values.
+The mobile-to-PC feature only navigates to the PC address, passing the post ID and the `art` and `commentFocus` values. The short record that stops it from redirecting the same post again is listed in section 2.
 The extension never writes posts or comments and never clicks Like.
 
 ## 4. SOOP login relay (optional, off by default)
@@ -87,8 +92,9 @@ The extension immediately overwrites the copies with a value that is not a login
 When the user logs out of SOOP, the copies are invalidated the same way.
 
 **Retention:** The copies expire together with the original cookies.
-We recommend turning the switch off before removing the extension. If the extension is removed first, the copies may remain until they expire.
-The copies expire at the same time as the original SOOP login cookies and cannot be used after that. To invalidate them right away, reinstall the extension, turn the switch on once and then off.
+Turning the extension off (disabling it) or removing it does not delete the copies. Only the switch-off invalidates them.
+So we recommend turning the switch off before disabling or removing the extension, especially on a shared PC. If the extension is removed first, the copies may remain until they expire.
+The copies expire at the same time as the original SOOP login cookies and cannot be used after that. To invalidate them right away, reinstall the extension, turn the switch on once and then off. If the extension was only disabled, turn it back on and switch relay off.
 
 ## 5. Naver login cookie
 
@@ -123,7 +129,10 @@ Exported files received for support are used only to fix the problem and deleted
 ## 8. Retention and deletion
 
 - Removing the extension makes Chrome delete its storage (local and session in section 2).
-- SOOP cookie copies live in Chrome's cookie store, not extension storage. See "Retention" in section 4.
+- Disabling the extension keeps its storage as it is.
+- SOOP cookie copies live in Chrome's cookie store, not extension storage, so they stay after the extension is disabled or removed. See "Retention" in section 4.
+- A backup file lives in the Downloads folder, so it stays after the extension is removed. Delete the file when it is no longer needed.
+- The mobile redirect record lives in that tab's session storage, so it can stay until the tab closes even after the extension is removed. Records older than 10 seconds are not used.
 - Each item can be deleted any time as listed in section 2.
 
 ## 9. Security
