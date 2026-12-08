@@ -1,6 +1,6 @@
 # Bogeul Privacy Policy
 
-Effective date: December 8, 2026
+Effective date: December 9, 2026
 Contact: kkaettnip@gmail.com
 
 Bogeul (Korean name 보글, which is also its Chrome Web Store name; "the extension") is an unofficial Chrome extension for viewing Naver Cafe.
@@ -12,9 +12,10 @@ The Korean version is the original. If the two differ, the Korean version applie
 | Question | Answer |
 |---|---|
 | Is there a developer server? | No. The extension sends nothing to the developer. |
-| Where is data stored? | Only inside this Chrome profile (`chrome.storage.local`, `chrome.storage.session`). `chrome.storage.sync` is not used. Two exceptions: a short record kept while opening a mobile post on PC (that tab's session storage, 10 seconds) and a backup file the user downloads (Downloads folder) (section 2). |
+| Where is data stored? | The extension keeps most settings and records in this Chrome profile's extension storage (`chrome.storage.local` and `chrome.storage.session`). SOOP login copies and the SOOP quality cookie are in Chrome's cookie store, the mobile redirect record is in the tab's session storage, and backups are in the user's Downloads folder. The extension does not use sync storage (sections 2 and 4). |
 | Does it make outside requests? | Yes, only the requests a feature needs, to Naver, SOOP, Chzzk and YouTube (section 3). |
-| Does it handle login cookies? | It copies SOOP login cookies only if the user turns on SOOP login relay (section 4). It never stores the Naver login cookie; it only checks whether the account changed (section 5). |
+| Does it handle login cookies? | It copies SOOP login cookies only if the user turns on SOOP login relay (section 4). It never stores the Naver login cookie; it only checks whether the account changed (section 5). By default the YouTube player opens at the address that can use the YouTube sign-in (`www.youtube.com`), so the user's YouTube cookies go to YouTube if Chrome's third-party cookie settings allow it (section 3, can be turned off). The extension never reads or copies YouTube cookies. |
+| Does it create cookies? | For "SOOP best quality" (on by default) it keeps one quality cookie that is used only by SOOP players inside Naver sites. It holds no personal data. Turning it off puts back the value that was there before the extension wrote it, only if the value the extension wrote is still there (sections 2 and 8). |
 | Is data sold or transferred? | No. Not sold, rented or shared. Not used for ads or credit decisions. |
 | What about the support log? | Stored only in this Chrome. It leaves the device only when the user exports it and sends it (section 6). |
 
@@ -22,7 +23,7 @@ The Korean version is the original. If the two differ, the Korean version applie
 
 Everything stays inside this Chrome profile.
 `local` survives a browser restart. `session` is cleared when the browser closes.
-The last two rows of the table (mobile redirect record, backup file) are outside extension storage.
+The last three rows of the table (SOOP quality cookie, mobile redirect record, backup file) are outside extension storage.
 
 | Data | Content | Where | Limit / retention | How to delete |
 |---|---|---|---|---|
@@ -38,6 +39,7 @@ The last two rows of the table (mobile redirect record, backup file) are outside
 | SOOP benefit memory (only if login relay is on) | Whether this account has Quickview, reload failure count, SOOP channel IDs where the benefit was not applied (max 200) | local | Until the extension is removed | Options: "Clear log" (together with the support log). Cleared automatically when the SOOP account changes |
 | Counters | SOOP player check and reload counts; how often video display was left to another extension, and when | local | Until the extension is removed | Options: "Clear notice" for the latter |
 | Support log | See section 6 | local | Latest 200 entries | Options: "Clear log" (also clears the SOOP benefit memory) |
+| SOOP quality cookie (when SOOP best quality is on, the default) | One quality choice, `CurrentQuality=original`. It is partitioned under the top-level site `https://naver.com` (including its subdomains), host-only for `vod.sooplive.com`, with path `/`. If the partition already holds a value, the extension remembers its value and expiry, including an empty value. It records the new expiry after a successful write. The extension never reads or changes the unpartitioned quality cookie used when watching SOOP directly. | Chrome's cookie store for the cookie, local for the restoration record | It is written while preparing a SOOP player in Cafe. It lasts one year and is renewed for one year when another player is prepared with 30 days or less remaining. | This runs when the user turns off "SOOP best quality" or "Inline players", or deselects SOOP under Video in Options. The extension restores the earlier value and expiry if the current value `original` and expiry match its record. If there was no earlier value or it has expired, the extension writes an empty value that expires after one minute. If the value or expiry differs, the extension leaves the cookie as it is. It does not use the cookie deletion API. |
 | Mobile redirect record (mobile-to-PC feature) | The identity of the post just opened on PC (cafe ID or cafe address name, and post ID) and the time. No full URL, query (such as `art`) or hash. Used only to stop the same post from being redirected in a loop | That tab's session storage (sessionStorage) on `m.cafe.naver.com`, which Naver's mobile Cafe pages in the same tab can also read | Used for 10 seconds and removed at the next check or redirect; Chrome clears it when the tab closes | Automatic |
 | Backup file (only when the user downloads one in Options) | Bookmarked posts' cafe ID, post ID, title and time saved; settings; saved presets. The SOOP login relay setting is never included | The user's Downloads folder (`bogeul-backup-<date>.json`) | Until the user deletes it; stays after the extension is removed | Delete the file |
 
@@ -51,7 +53,7 @@ It does not read the Chrome browsing history.
 ## 3. Outside requests
 
 These requests are sent directly by the user's Chrome when a feature is used. They never pass through a developer server.
-Requests to Naver and SOOP may carry that site's login cookies, just as when the user visits the site directly.
+The browser may attach the relevant login cookies to requests to Naver and SOOP, and to YouTube player requests when "Play YouTube signed in" (on by default) is on. Chrome's third-party cookie settings affect whether embedded Cafe players can use those cookies. Sections 4 and 5 describe how the extension handles SOOP and Naver login cookies. The extension never reads or copies YouTube login cookies.
 
 | Recipient | When | What is sent |
 |---|---|---|
@@ -60,11 +62,14 @@ Requests to Naver and SOOP may carry that site's login cookies, just as when the
 | Naver Cafe (`apis.naver.com`, `apis.cafe.naver.com`) | Only if Member comments is on | Reads nickname search, member profile, post comments, posts a member commented on, cafe name (read only). |
 | Naver image server (`*.pstatic.net`) | Showing registered member photos | Loads the image from its URL. |
 | SOOP (`openapi.sooplive.com`) | A Cafe post links a SOOP video | Sends the video number and gets the player URL. |
-| SOOP player (`vod.sooplive.com`) | Showing a SOOP video as a player | The browser opens the player. If login relay is on, the copied login cookies go to SOOP (section 4). |
-| Chzzk (`chzzk.naver.com`) | A post links a Chzzk clip | The browser opens the clip player. |
-| YouTube (`www.youtube-nocookie.com`) | A post links a YouTube video | The browser opens YouTube's privacy-enhanced player. |
+| SOOP player (`vod.sooplive.com`) | Showing a SOOP video as a player | The browser opens the player. If login relay is on, the copied login cookies may go to SOOP (section 4). Under a Naver site, the quality cookie may also go to SOOP if it is present in that partition (section 2). |
+| Chzzk (`chzzk.naver.com`) | Opening a clip or stopping an embedded Chzzk player when another player starts | The browser requests the clip player. To stop it, the browser requests the player again with autoplay off (`autoPlay=false`). |
+| YouTube (`www.youtube.com`) | A post links a YouTube video and "Play YouTube signed in" is on (default) | The browser opens YouTube's embedded player. If the user is signed in to YouTube and Chrome allows third-party cookies, the account's sign-in and Premium benefits (such as no ads) may apply (it may appear in the YouTube watch history). The player address includes `enablejsapi=1` and `origin` (the origin of the Cafe document, e.g. `https://cafe.naver.com`), which YouTube receives (used for play/pause signals). |
+| YouTube (`www.youtube-nocookie.com`) | The switch above is off | The browser opens YouTube's privacy-enhanced player (not signed in). As above, `enablejsapi=1` and `origin` (the Cafe document's origin) are sent. |
 
 The answers to like lookups are used only inside this Chrome to show marks. Nothing is sent to the developer.
+Changing the "Play YouTube signed in" switch applies to players added after the change. Players already open stay as they are until the post is opened again.
+When one player that Bogeul added starts playing in a post, the extension tries to stop the other players it added to that post. The Cafe page and players exchange playback state and control messages inside the browser. Bogeul does not store those messages or send them to the developer. Stopping Chzzk makes the browser request the player again as described in the table above.
 Each recipient handles its requests under its own privacy policy.
 The mobile-to-PC feature only navigates to the PC address, passing the post ID and the `art` and `commentFocus` values. The short record that stops it from redirecting the same post again is listed in section 2.
 The extension never writes posts or comments and never clicks Like.
@@ -87,7 +92,7 @@ If the benefit did not apply, it reloads the player up to 2 times ("Reload autom
 **When it is on:** Only when the user turns it on in the first-run page or the options page. Default is off (since 0.7.4).
 Nothing is copied before that.
 
-**Turning it off:** Options → "SOOP login relay" switch off. "Reset all settings" also turns it off.
+**To turn off**, go to Options → Video → SOOP login relay and switch off "내 로그인 전달" (Relay my sign-in). "Reset all settings" also turns it off.
 The extension immediately overwrites the copies with a value that is not a login. The original SOOP login is not touched.
 When the user logs out of SOOP, the copies are invalidated the same way.
 
@@ -131,6 +136,7 @@ Exported files received for support are used only to fix the problem and deleted
 - Removing the extension makes Chrome delete its storage (local and session in section 2).
 - Disabling the extension keeps its storage as it is.
 - SOOP cookie copies live in Chrome's cookie store, not extension storage, so they stay after the extension is disabled or removed. See "Retention" in section 4.
+- The SOOP quality cookie written by Bogeul may remain in Chrome's cookie store for up to one year from the last write after the extension is disabled or removed. Before removing the extension, turn off "SOOP best quality" under Options → Video → Inline players. The extension restores the earlier value and expiry if the current value `original` and expiry match its record. If there was no earlier value or it has expired, the extension writes an empty value that expires after one minute. If either the current value or expiry differs, the extension leaves the cookie as it is. Removing the extension also deletes the saved prior value and expiry record.
 - A backup file lives in the Downloads folder, so it stays after the extension is removed. Delete the file when it is no longer needed.
 - The mobile redirect record lives in that tab's session storage, so it can stay until the tab closes even after the extension is removed. Records older than 10 seconds are not used.
 - Each item can be deleted any time as listed in section 2.
@@ -148,6 +154,8 @@ This extension is an independent tool. It is not affiliated with Naver, SOOP, Ch
 ## 11. Changes
 
 When this policy changes, the effective date on this page is updated and the change is noted here.
+
+- 2026-12-09: The YouTube player opens by default at the address that can use the YouTube sign-in (`www.youtube.com`) (may apply depending on third-party cookie settings; can be turned off; the Cafe document's origin is sent as the `origin` of `enablejsapi`; section 3). Added the quality cookie for SOOP best quality, its scope and how it is put back (sections 1, 2 and 8). Added the signals used to pause other players in the same post, and the request made when a Chzzk player is reopened to stop it (section 3). Stated that the quality cookie is put back only if the cookie the extension wrote is still there (sections 2 and 8).
 If the extension starts handling new kinds of data, it will tell users inside the extension first.
 
 ## 12. Contact
